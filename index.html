@@ -489,6 +489,9 @@ function vTarjetas() {
     <span class="r num">${cu[t.id]?fmt(cu[t.id]):'—'}</span>
     <label style="display:flex;justify-content:center"><input type="checkbox" data-f="Tarjetas:${esc(t.id)}:propia:b" ${t.propia?'checked':''} aria-label="${esc(t.nombre)} es mía" style="width:22px;height:22px"></label>
     <button class="icon" type="button" data-act="del" data-t="Tarjetas" data-id="${esc(t.id)}" aria-label="Eliminar ${esc(t.nombre)}">${ico('trash',19)}</button></div>`).join('');
+  const mine = S.Tarjetas.filter(t => t.propia), cupoM = sum(mine,'cupo'), deudaM = sum(mine,'deuda');
+  const tot = `<div class="tr tcards" style="background:var(--soft);font-weight:700"><span>Total</span><span></span><span></span><span class="r num">${fmtN(cupo)}</span><span class="r num">${fmtN(deuda)}</span><span class="r num" style="color:var(--blue)">${fmt(cupo-deuda)}</span><span></span><span class="r num">${fmt(sum(S.Tarjetas.map(t => ({v:cu[t.id]||0})),'v'))}</span><span></span><span></span></div>`
+    + `<div class="tr tcards" style="font-weight:600"><span>Solo mías</span><span></span><span></span><span class="r num">${fmtN(cupoM)}</span><span class="r num">${fmtN(deudaM)}</span><span class="r num" style="color:var(--blue)">${fmt(cupoM-deudaM)}</span><span></span><span></span><span></span><span></span></div>`;
   const compras = S.Compras.slice().reverse().slice(0,5).map(x => { const t = S.Tarjetas.find(z => z.id===x.tarjeta); return `<div class="row" style="border-bottom:1px solid var(--line)"><span><b>${esc(x.descripcion||'Compra')}</b><small>${esc(t?t.nombre:'')} · ${dShort(D(x.fecha))}</small></span><span style="display:flex;align-items:center"><b class="num">${fmt(x.valor)}</b><button class="icon" type="button" data-act="del" data-t="Compras" data-id="${esc(x.id)}" aria-label="Eliminar compra">${ico('trash',19)}</button></span></div>`; }).join('');
   return head(`${pName(UI.pid)} · ${dShort(pStart(UI.pid))} – ${dShort(pEnd(UI.pid))}`, 'Tarjetas y deuda') + `
   <div class="kpis">
@@ -505,7 +508,7 @@ function vTarjetas() {
    <section class="card" style="flex:1.2 1 480px"><h2>Cómo baja tu deuda</h2><p class="sub">Con tus cuotas de este periodo y la tasa de cada tarjeta.</p>${areaChart(series.slice().reverse().reverse(), labels, mx)}<div class="legend">${series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div></section>
   </div>
   <section class="card"><div class="hrow"><h2>Tus tarjetas</h2><button class="btn out sm" type="button" data-act="addtar">${ico('plus',18)} Agregar tarjeta</button></div>
-   <div class="tbl"><div><div class="tr h tcards"><span>Tarjeta</span><span>Corte</span><span>Plazo</span><span class="r">Cupo</span><span class="r">Deuda</span><span class="r">Disponible</span><span class="r">Tasa %</span><span class="r">Cuota</span><span class="r">Mía</span><span></span></div>${rows}</div></div>
+   <div class="tbl"><div><div class="tr h tcards"><span>Tarjeta</span><span>Corte</span><span>Plazo</span><span class="r">Cupo</span><span class="r">Deuda</span><span class="r">Disponible</span><span class="r">Tasa %</span><span class="r">Cuota</span><span class="r">Mía</span><span></span></div>${rows}${tot}</div></div>
    <p class="note">La cuota sale de los gastos fijos que enlazas a cada tarjeta. La deuda la actualizas con los datos de tu banco; las compras que registres aquí se suman solas.</p></section>`;
 }
 
