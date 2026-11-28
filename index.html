@@ -235,9 +235,14 @@ async function api(body) {
   const r = await fetch(APPS_SCRIPT_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({token:TOKEN}, body)) });
   return r.json();
 }
-const dirty = new Set(); let timer = null, saving = false;
+const dirty = new Set(); let timer = null, saving = false, vistaLocal = false;
+const SNAP = K+'snap';
 function setStatus(t) { const s = $('#status'); if (s) s.textContent = t; }
-function touch(t) { dirty.add(t); setStatus('Guardando…'); clearTimeout(timer); timer = setTimeout(flush, 700); }
+/* Copia en el teléfono (datos + cambios por subir): permite abrir sin internet y no perder nada. */
+function guardarLocal() { try { if (S) localStorage.setItem(SNAP, JSON.stringify({ S, CFG, dirty:Array.from(dirty), t:Date.now() })); } catch(e) {} }
+function leerLocal() { try { const j = JSON.parse(localStorage.getItem(SNAP) || 'null'); return (j && j.S && j.CFG && Array.isArray(j.dirty)) ? j : null; } catch(e) { return null; } }
+function borrarLocal() { try { localStorage.removeItem(SNAP); } catch(e) {} }
+function touch(t) { dirty.add(t); setStatus('Guardando…'); guardarLocal(); clearTimeout(timer); timer = setTimeout(flush, 700); }
 async function flush() {
   if (saving) { timer = setTimeout(flush, 500); return; }
   saving = true;
@@ -245,28 +250,57 @@ async function flush() {
     for (const t of Array.from(dirty)) {
       dirty.delete(t);
       const filas = t==='Config' ? Object.keys(CFG).map(k => ({clave:k, valor:CFG[k]})) : S[t];
-      const r = await api({op:'guardar', tabla:t, filas});
+      let r;
+      try { r = await api({op:'guardar', tabla:t, filas}); } catch(e) { dirty.add(t); throw e; }
       if (!r.ok) { dirty.add(t); if (r.error==='sesion') { salir(true); return; } throw new Error(r.error); }
     }
-    setStatus('Guardado');
-  } catch(e) { setStatus('Sin conexión, reintentando…'); timer = setTimeout(flush, 10000); }
+    vistaLocal = false; setStatus('Guardado'); guardarLocal();
+  } catch(e) { setStatus('Sin conexión · guardado en el teléfono, se sube solo'); guardarLocal(); timer = setTimeout(flush, 10000); }
   finally { saving = false; }
 }
 window.addEventListener('beforeunload', e => { if (dirty.size) { e.preventDefault(); e.returnValue = ''; } });
 
-async function cargar() {
-  const r = await api({op:'ver'});
-  if (!r.ok) { if (r.error==='sesion') { salir(true); return false; } throw new Error(r.error); }
-  S = r.datos; CFG = {}; S.Config.forEach(c => CFG[c.clave] = c.valor);
+function iniciarEstado() {
   S.Factores.sort((a,b) => a.desde-b.desde);
   const hoy = pidOf(today());
   const ids = S.Periodos.map(p => p.id).sort();
   UI.pid = ids.indexOf(hoy)>=0 ? hoy : ids[ids.length-1];
   UI.sim.fecha = ymd(today());
+}
+async function cargar() {
+  const loc = leerLocal();
+  if (loc && loc.dirty.length) {   // hay cambios sin subir: mandan sobre lo que haya en la hoja
+    S = loc.S; CFG = loc.CFG; loc.dirty.forEach(t => dirty.add(t)); iniciarEstado(); vistaLocal = false;
+    setStatus('Subiendo cambios…'); flush(); return true;
+  }
+  let r;
+  try { r = await api({op:'ver'}); }
+  catch(e) {   // sin internet: se abre con la última copia del teléfono
+    if (loc && TOKEN) { S = loc.S; CFG = loc.CFG; iniciarEstado(); vistaLocal = true; return true; }
+    throw e;
+  }
+  if (!r.ok) { if (r.error==='sesion') { salir(true); return false; } throw new Error(r.error); }
+  S = r.datos; CFG = {}; S.Config.forEach(c => CFG[c.clave] = c.valor);
+  iniciarEstado(); vistaLocal = false; guardarLocal();
   return true;
+}
+async function refrescar() {   // volvió la señal y la app se abrió con la copia del teléfono
+  try {
+    const r = await api({op:'ver'});
+    if (!r.ok) { if (r.error==='sesion') salir(true); return; }
+    if (dirty.size || !S) return;
+    S = r.datos; CFG = {}; S.Config.forEach(c => CFG[c.clave] = c.valor);
+    S.Factores.sort((a,b) => a.desde-b.desde);
+    vistaLocal = false; guardarLocal(); setStatus('Guardado'); render();
+  } catch(e) {}
+}
+function cerrarSesion() {
+  if (dirty.size && !confirm('Tienes cambios que todavía no se han subido a tu hoja. Si cierras sesión se pierden. ¿Cerrar sesión de todos modos?')) return;
+  api({op:'salir'}).catch(()=>{}); clearTimeout(timer); dirty.clear(); borrarLocal(); salir(false);
 }
 function salir(msg) {
   TOKEN = ''; try { localStorage.removeItem(K+'t'); } catch(e) {}
+  if (msg && !dirty.size) borrarLocal();
   S = null; $('#app').hidden = true; $('#login').hidden = false;
   if (msg) $('#loginerr').textContent = 'Tu sesión terminó. Entra de nuevo.';
 }
@@ -586,13 +620,13 @@ function irSiguiente(conf) {
 
 /* ---------- eventos ---------- */
 document.addEventListener('click', e => {
-  const el = e.target.closest('[data-act]'); if (!el || !S) { if (el && el.dataset.act==='logout') { api({op:'salir'}).catch(()=>{}); salir(false); } return; }
+  const el = e.target.closest('[data-act]'); if (!el || !S) { if (el && el.dataset.act==='logout') cerrarSesion(); return; }
   const a = el.dataset.act, id = el.dataset.id;
   if (a==='goto') { UI.view = el.dataset.v; render(); window.scrollTo(0,0); }
   else if (a==='prev') { const p = prevId(UI.pid); if (getP(p)) { UI.pid = p; UI.dia = null; render(); } else toast('No hay un periodo anterior registrado.'); }
   else if (a==='next') irSiguiente();
   else if (a==='cerrar') irSiguiente();
-  else if (a==='logout') { api({op:'salir'}).catch(()=>{}); salir(false); }
+  else if (a==='logout') cerrarSesion();
   else if (a==='toggle') { const g = S.Gastos.find(x => x.id===id); g.pagado = g.pagado ? 0 : 1; touch('Gastos'); render(); }
   else if (a==='del') {
     const t = el.dataset.t, i = S[t].findIndex(x => x.id===id); if (i<0) return;
@@ -674,13 +708,19 @@ $('#loginform').addEventListener('submit', async e => {
   } catch(x) { err.textContent = x.message==='sin_url' ? 'Falta configurar la URL del servidor.' : 'No se pudo conectar. Revisa tu internet.'; }
   btn.disabled = false; btn.textContent = 'Entrar';
 });
-function arrancar() { $('#login').hidden = true; $('#app').hidden = false; setIcons(); setStatus('Guardado'); render(); }
+function arrancar() { $('#login').hidden = true; $('#app').hidden = false; setIcons(); setStatus(dirty.size ? 'Subiendo cambios…' : vistaLocal ? 'Sin conexión · datos guardados en el teléfono' : 'Guardado'); render(); }
 (async function init() {
   if (TOKEN && APPS_SCRIPT_URL) {
     try { if (await cargar()) { arrancar(); return; } } catch(e) {}
   }
   $('#login').hidden = false;
 })();
+window.addEventListener('online', () => { if (dirty.size) flush(); else if (vistaLocal && S) refrescar(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState==='hidden') guardarLocal();
+  else if (S) { if (dirty.size) flush(); else if (vistaLocal) refrescar(); }
+});
+window.addEventListener('pagehide', guardarLocal);
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
 </body>
