@@ -125,6 +125,7 @@ svg{max-width:100%;height:auto}
 #login .fld{height:48px;font-size:16px}
 #loginerr{min-height:20px;margin:0;font-size:14px;color:var(--coral);font-weight:600}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;font-size:14px;z-index:9;max-width:90vw}
+#net{position:fixed;left:0;right:0;bottom:0;background:var(--amberC);color:var(--amberT);border-top:1.5px solid var(--amberL);padding:11px 16px;text-align:center;font-size:13px;font-weight:700;line-height:1.35;z-index:8}
 @media(max-width:860px){
  .app{flex-direction:column}
  .side{flex:none;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px 14px;gap:10px}
@@ -174,6 +175,7 @@ svg{max-width:100%;height:auto}
  </nav>
  <main class="main" id="main"></main>
 </div>
+<div id="net" role="status" hidden></div>
 <div id="toast" role="status" hidden></div>
 
 <script>
@@ -237,7 +239,13 @@ async function api(body) {
 }
 const dirty = new Set(); let timer = null, saving = false, vistaLocal = false;
 const SNAP = K+'snap';
-function setStatus(t) { const s = $('#status'); if (s) s.textContent = t; }
+function setStatus(t) {
+  const s = $('#status'); if (s) s.textContent = t;
+  const n = $('#net'); if (!n) return;
+  const avisa = /^(Sin conexión|Subiendo)/.test(t), estaba = !n.hidden;
+  n.textContent = t; n.hidden = !avisa; document.body.style.paddingBottom = avisa ? '52px' : '';
+  if (estaba && t==='Guardado') toast('Listo: tus cambios ya están en tu hoja');
+}
 /* Copia en el teléfono (datos + cambios por subir): permite abrir sin internet y no perder nada. */
 function guardarLocal() { try { if (S) localStorage.setItem(SNAP, JSON.stringify({ S, CFG, dirty:Array.from(dirty), t:Date.now() })); } catch(e) {} }
 function leerLocal() { try { const j = JSON.parse(localStorage.getItem(SNAP) || 'null'); return (j && j.S && j.CFG && Array.isArray(j.dirty)) ? j : null; } catch(e) { return null; } }
