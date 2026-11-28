@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#12264A">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Mis Finanzas</title>
@@ -11,7 +15,7 @@
 <style>
 :root{--ink:#12264A;--bg:#EFF3F9;--line:#DCE3EE;--muted:#52617A;--blue:#1F5FBF;--soft:#DCE8FA;--btxt:#123F86;--amberS:#FFF3D6;--amberL:#E8C873;--amberC:#F8DE9A;--amberT:#6B3F00;--coral:#B83A28;--inp:#7F8EA8}
 *{box-sizing:border-box}
-html,body{margin:0}
+html,body{margin:0;overscroll-behavior-y:contain}
 body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
 [hidden]{display:none!important}
 a{text-decoration:none;color:inherit}
@@ -677,6 +681,7 @@ function arrancar() { $('#login').hidden = true; $('#app').hidden = false; setIc
   }
   $('#login').hidden = false;
 })();
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
 </body>
 </html>
