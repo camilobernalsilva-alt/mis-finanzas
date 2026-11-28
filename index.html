@@ -138,6 +138,12 @@ svg{max-width:100%;height:auto}
  .head h1{font-size:30px}
  .day{min-height:64px;padding:6px;font-size:11px}
  .day .amt{font-size:11px}
+ .grow{display:grid;grid-template-columns:44px minmax(0,1fr) auto 44px;grid-template-areas:"c n n i" "c a h h";align-items:center;gap:2px 8px;padding:6px 8px}
+ .grow>.chk{grid-area:c;align-self:center}
+ .grow>.gname{grid-area:n;width:100%}
+ .grow>.gamt{grid-area:a;width:100%;max-width:150px;text-align:left}
+ .grow>.chip{grid-area:h;justify-self:end;min-width:72px}
+ .grow>.icon{grid-area:i}
 }
 </style>
 </head>
