@@ -248,7 +248,7 @@ const CATS = ['Comida','Café y antojos','Transporte','Domicilios','Entretenimie
 let TOKEN = '';
 try { TOKEN = localStorage.getItem(K+'t') || ''; } catch(e) {}
 let S = null, CFG = {};
-const UI = { view:'resumen', pid:null, dia:null, sim:{valor:0, desc:'', fecha:''} };
+const UI = { view:'resumen', pid:null, dia:null, sim:{valor:0, desc:'', fecha:''}, cf:{desde:'', hasta:'', abierto:false, per:null} };
 
 /* ---------- utilidades ---------- */
 const $ = (s,r=document) => r.querySelector(s);
@@ -597,6 +597,28 @@ function simHtml() {
   h += '</div>';
   return h;
 }
+function comprasFila(x) {
+  const t = S.Tarjetas.find(z => z.id===x.tarjeta);
+  return `<div class="row" style="border-bottom:1px solid var(--line)"><span><b>${esc(x.descripcion||'Compra')}</b><small>${esc(t?t.nombre:'')} · ${dShort(D(x.fecha))}</small></span><span style="display:flex;align-items:center"><b class="num">${fmt(x.valor)}</b><button class="icon" type="button" data-act="del" data-t="Compras" data-id="${esc(x.id)}" aria-label="Eliminar compra">${ico('trash',19)}</button></span></div>`;
+}
+function comprasRango() {
+  const f = UI.cf;
+  if (f.per !== UI.pid || !f.desde || !f.hasta) { f.per = UI.pid; f.desde = ymd(pStart(UI.pid)); f.hasta = ymd(pEnd(UI.pid)); }
+  return f;
+}
+function comprasListaHtml() {
+  const f = comprasRango();
+  const lo = f.desde <= f.hasta ? f.desde : f.hasta, hi = f.desde <= f.hasta ? f.hasta : f.desde;
+  const l = S.Compras.filter(x => x.fecha >= lo && x.fecha <= hi).sort((a,b) => a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0);
+  if (!l.length) return '<p class="note" style="margin:8px 0 0">No hay compras en ese rango de fechas.</p>';
+  return l.map(comprasFila).join('') + `<div class="total"><span>${l.length===1?'1 compra':l.length+' compras'} en el rango</span><b class="num">${fmt(sum(l,'valor'))}</b></div>`;
+}
+function comprasTodasHtml() {
+  const f = comprasRango();
+  return `<details class="addrow" id="cdet"${UI.cf.abierto?' open':''}><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px"><span aria-hidden="true">▾</span>Ver todas las compras y buscar por fechas</summary>
+    <div class="frow" style="margin:8px 0 12px"><div class="field"><label for="cd">Desde</label><input class="fld" id="cd" type="date" data-cf="desde" value="${f.desde}"></div><div class="field"><label for="ch">Hasta</label><input class="fld" id="ch" type="date" data-cf="hasta" value="${f.hasta}"></div><button class="btn out sm" type="button" data-act="cf-periodo">Periodo actual</button><button class="btn out sm" type="button" data-act="cf-todas">Todas</button></div>
+    <div id="comprasres" aria-live="polite">${comprasListaHtml()}</div></details>`;
+}
 function vTarjetas() {
   const pr = proyectar(UI.pid), cu = pr.cu;
   const deuda = sum(S.Tarjetas,'deuda'), cupo = sum(S.Tarjetas,'cupo');
@@ -617,7 +639,7 @@ function vTarjetas() {
   const mine = S.Tarjetas.filter(t => t.propia), cupoM = sum(mine,'cupo'), deudaM = sum(mine,'deuda');
   const tot = `<div class="tr tcards" style="background:var(--soft);font-weight:700"><span>Total</span><span></span><span></span><span class="r num">${fmtN(cupo)}</span><span class="r num">${fmtN(deuda)}</span><span class="r num" style="color:var(--blue)">${fmt(cupo-deuda)}</span><span></span><span class="r num">${fmt(sum(S.Tarjetas.map(t => ({v:cu[t.id]||0})),'v'))}</span><span></span><span></span></div>`
     + `<div class="tr tcards" style="font-weight:600"><span>Solo mías</span><span></span><span></span><span class="r num">${fmtN(cupoM)}</span><span class="r num">${fmtN(deudaM)}</span><span class="r num" style="color:var(--blue)">${fmt(cupoM-deudaM)}</span><span></span><span></span><span></span><span></span></div>`;
-  const compras = S.Compras.slice().reverse().slice(0,5).map(x => { const t = S.Tarjetas.find(z => z.id===x.tarjeta); return `<div class="row" style="border-bottom:1px solid var(--line)"><span><b>${esc(x.descripcion||'Compra')}</b><small>${esc(t?t.nombre:'')} · ${dShort(D(x.fecha))}</small></span><span style="display:flex;align-items:center"><b class="num">${fmt(x.valor)}</b><button class="icon" type="button" data-act="del" data-t="Compras" data-id="${esc(x.id)}" aria-label="Eliminar compra">${ico('trash',19)}</button></span></div>`; }).join('');
+  const compras = S.Compras.slice().reverse().slice(0,5).map(comprasFila).join('');
   return head(`${pName(UI.pid)} · ${dShort(pStart(UI.pid))} – ${dShort(pEnd(UI.pid))}`, 'Tarjetas y deuda') + `
   <div class="kpis">
    <div class="kpi dark"><p class="l">Deuda total en tarjetas</p><p class="v num">${fmt(deuda)}</p></div>
@@ -629,6 +651,7 @@ function vTarjetas() {
     <div class="frow" style="margin-bottom:18px"><div class="field"><label for="sv">Valor de la compra</label><input class="fld num" id="sv" inputmode="numeric" data-sim="valor" value="${UI.sim.valor?fmtN(UI.sim.valor):''}"></div><div class="field"><label for="sf">Fecha</label><input class="fld" id="sf" type="date" data-sim="fecha" value="${UI.sim.fecha}"></div><div class="field" style="flex:2 1 160px"><label for="sd">Descripción</label><input class="fld" id="sd" data-sim="desc" value="${esc(UI.sim.desc)}"></div></div>
     <div id="simres">${simHtml()}</div>
     ${compras?`<div class="h3">Últimas compras</div>${compras}`:''}
+    ${S.Compras.length?comprasTodasHtml():''}
    </section>
    <section class="card" style="flex:1.2 1 480px"><h2>Cómo baja tu deuda</h2><p class="sub">Con tus cuotas de este periodo y la tasa de cada tarjeta.</p>${areaChart(series.slice().reverse().reverse(), labels, mx)}<div class="legend">${series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div></section>
   </div>
@@ -742,6 +765,8 @@ document.addEventListener('click', e => {
     t.deuda = (t.deuda||0) + v; touch('Compras'); touch('Tarjetas');
     UI.sim.valor = 0; UI.sim.desc = ''; render(); toast('Compra registrada en ' + t.nombre);
   }
+  else if (a==='cf-periodo') { UI.cf.per = null; render(); }
+  else if (a==='cf-todas') { const c = S.Compras.map(x => x.fecha).sort(); UI.cf.per = UI.pid; UI.cf.desde = c[0] || ymd(today()); UI.cf.hasta = ymd(today()) > (c[c.length-1]||'') ? ymd(today()) : c[c.length-1]; render(); }
   else if (a==='addtar') { S.Tarjetas.push({ id:uid(), nombre:'Nueva tarjeta', corte:1, plazo:CFG.plazo_defecto||15, cupo:0, deuda:0, tasa:CFG.tasa_defecto||0, propia:1, orden:S.Tarjetas.length+1 }); touch('Tarjetas'); render(); }
   else if (a==='pin-nuevo') crearPin();
   else if (a==='pin-cambiar') verificarActual(() => crearPin());
@@ -782,6 +807,12 @@ document.addEventListener('change', e => {
     S.Factores.sort((a,b) => a.desde-b.desde); touch('Factores'); render();
   }
 });
+document.addEventListener('input', e => {
+  const el = e.target; if (!S || !el.dataset || !el.dataset.cf || !el.value) return;
+  UI.cf[el.dataset.cf] = el.value; UI.cf.per = UI.pid;
+  const r = $('#comprasres'); if (r) r.innerHTML = comprasListaHtml();
+});
+document.addEventListener('toggle', e => { if (e.target.id==='cdet') UI.cf.abierto = e.target.open; }, true);
 document.addEventListener('focusin', e => { if (e.target.matches('input.num')) setTimeout(() => e.target.select && e.target.select(), 0); });
 document.addEventListener('change', e => { if (e.target.id==='hc') e.target.dataset.manual = '1'; });
 document.addEventListener('input', e => {
