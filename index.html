@@ -176,6 +176,114 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[t
 form[data-form=hormiga] .field{flex:none}
 @media(max-width:860px){ .kpis{grid-template-columns:1fr 1fr;gap:12px} .kpi.dark{grid-column:1/-1} .kpi{padding:16px} .kpi .v{font-size:24px;overflow-wrap:anywhere} .kpi .l{margin-bottom:6px} .kpi .s{margin-top:6px} }
 @media(max-width:400px){ .nav{gap:2px} .nav a{padding:10px 2px;font-size:12px;min-width:0} }
+/* ===== Capa de diseño 2 (16 dic 2026): libreta compacta, regla del periodo ===== */
+:root{--ink:#0E1B33;--bg:#F2F4F8;--line:#E1E6EF;--muted:#5A6781;--blue:#2353D3;--soft:#E4ECFB;--btxt:#1A44B0;--ok:#12795C;--okS:#E1F2EA;--amberS:#FFF6E5;--amberC:#FCE6BC;--amberT:#8A5200;--coral:#C0392B;--inp:#C9D2E1;--chipbg:#EEF1F6}
+body{background:var(--bg)}
+.head h1{font-size:32px;letter-spacing:-.01em}
+.head p{font-weight:600;letter-spacing:0}
+.card{border-radius:16px;padding:22px}
+.card h2,.lbox h2{font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:18px;font-weight:700;letter-spacing:-.01em}
+#login form h2{font-family:Fraunces,Georgia,serif}
+.card .sub{font-size:13px;margin:4px 0 14px}
+.h3{text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink);margin:20px 0 2px}
+.per small,.cal .dh,.tr.h{text-transform:none;letter-spacing:0}
+.tr.h{font-size:12.5px}
+.tr{min-height:50px}
+.tr .fld{height:36px}
+/* cifras */
+.kpis{gap:12px}
+.kpi{border-radius:16px;padding:18px 20px;border-color:var(--line)}
+.kpi .l{font-size:13px;letter-spacing:0;margin-bottom:6px}
+.kpi .v{font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-weight:700;font-size:26px;letter-spacing:-.025em;line-height:1.15}
+.kpi .s{font-size:12.5px;margin-top:6px;line-height:1.4}
+.kpi.dark{border-radius:20px;padding:22px 22px 18px}
+.kpi.dark .v{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:44px;letter-spacing:-.01em;line-height:1.05}
+.kpi.dark .l,.kpi.dark .s{color:#AFC0DD}
+@media(min-width:1100px){.kpis{grid-template-columns:1.35fr 1fr 1fr}.kpi.dark{grid-row:span 2}}
+/* regla del periodo */
+.ruler{margin-top:18px}
+.rtrack{position:relative;height:6px;border-radius:6px;background:rgba(255,255,255,.14)}
+.rfill{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:#6F95FF}
+.rnow{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:#fff;border:4px solid #6F95FF;transform:translate(-50%,-50%);box-sizing:border-box}
+.rdot{position:absolute;top:50%;width:10px;height:10px;border-radius:50%;background:#F5B544;transform:translate(-50%,-50%);box-shadow:0 0 0 2.5px var(--ink)}
+.rdot.late{background:#FF8C7C}
+.rlab{display:flex;justify-content:space-between;gap:8px;margin-top:10px;font-size:12px;color:#AFC0DD}
+.rlab span:nth-child(2){color:#fff;font-weight:600;text-align:center}
+.rnote{display:flex;align-items:center;gap:7px;margin:10px 0 0!important;font-size:12.5px;color:#D9E3F5}
+.rnote i{width:8px;height:8px;border-radius:50%;background:#F5B544;flex:0 0 8px}
+/* campos y botones */
+.fld{height:40px;border:1px solid var(--inp);border-radius:10px;font-size:15px}
+.fld:focus{border-color:var(--blue)}
+.btn{min-height:42px;border-radius:10px;font-size:14px;padding:0 16px}
+.btn.out{border:1px solid var(--inp);color:var(--ink);background:#fff}
+.btn.sm{min-height:40px;padding:0 14px;font-size:13.5px}
+.ghost{height:34px;border-width:1px}
+.row{min-height:44px}
+.total{border-radius:12px;padding:14px 16px}
+.alert{border-radius:12px}
+.opt{border-radius:12px}
+.day{border-radius:10px;overflow:hidden}
+.day .amt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* gastos fijos como libreta */
+.list{gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.grow,.grow.paid,.grow.pend{display:flex;align-items:center;gap:4px;background:#fff;border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:62px;padding:6px 4px 6px 2px}
+.grow:last-child{border-bottom:0}
+.grow.pend{box-shadow:inset 3px 0 0 #E3A325}
+.chk{flex:0 0 42px;width:42px;height:44px;border:0;background:transparent;padding:0;display:flex;align-items:center;justify-content:center;border-radius:10px}
+.chk[aria-pressed=true]{background:transparent}
+.chk .ck{width:24px;height:24px;border-radius:50%;border:1.5px solid #A9B4C8;display:flex;align-items:center;justify-content:center;color:#fff;background:#fff}
+.chk[aria-pressed=true] .ck{background:var(--ok);border-color:var(--ok)}
+.gnw{flex:1 1 auto;min-width:0;gap:3px}
+.gname{font-weight:600;font-size:15px;height:28px;padding:0 6px;text-overflow:ellipsis}
+.grow.paid .gname{color:var(--muted)}
+.gmeta{display:flex;flex-wrap:nowrap;min-width:0;align-items:center;gap:6px;padding:0 6px}
+.tsel,.tsel.on{min-height:24px;height:24px;font-size:12px;padding:0 4px 0 8px;border-radius:6px;background-color:var(--chipbg);color:var(--muted);max-width:150px;min-width:0;flex:0 1 auto}
+.tsel.on{background-color:var(--soft);color:var(--btxt)}
+.tsel,.tsel.on{-webkit-appearance:none;appearance:none;padding:0 20px 0 8px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235A6781' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 7px center;background-size:9px 6px}
+.dlim,.dlim.on{min-height:24px;height:24px;padding:0 2px 0 8px;gap:2px;font-size:12px;border-radius:6px;background:var(--chipbg);color:var(--muted);align-self:auto}
+.dlim.on{background:var(--amberS);color:var(--amberT)}
+.dlim input{width:26px;height:22px;border:0;background:transparent;font-size:12px;font-weight:700;color:inherit;padding:0;text-align:center}
+.dlim input:focus{background:#fff;border-radius:4px}
+.gright{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:0 0 auto}
+.gamt,.grow .gamt{width:118px;height:28px;font-weight:700;font-size:15px;text-align:right;padding:0 6px;letter-spacing:-.01em}
+.chip{font-size:11px;padding:2px 8px;min-width:0;border-radius:6px;margin-right:6px}
+.chip.p{background:var(--okS);color:var(--ok)}
+.chip.n{background:var(--amberC);color:var(--amberT)}
+.grow .icon{width:34px;flex:0 0 34px;height:44px;color:#9AA5BA}
+.addrow{border-top:0;padding-top:4px}
+.tsel.on{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%231A44B0' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")}
+/* celular: barra superior compacta y menú abajo */
+@media(max-width:860px){
+ .side{position:sticky;top:0;z-index:6;flex-wrap:nowrap;padding:10px 12px;gap:10px}
+ .per{flex:1 1 auto;padding:4px;background:rgba(255,255,255,.07)}
+ .sq{width:40px;height:40px;flex-basis:40px}
+ .nav{position:fixed;left:0;right:0;bottom:0;z-index:7;order:0;flex-direction:row;gap:2px;background:#fff;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+ .nav a,.nav a.on{flex:1;flex-direction:column;justify-content:center;gap:3px;min-height:52px;padding:4px 2px;font-size:11px;font-weight:600;color:var(--muted);background:transparent;border-radius:12px}
+ .nav a.on{color:var(--blue)}
+ .nav a svg{padding:3px 16px;border-radius:12px;box-sizing:content-box}
+ .nav a.on svg{background:var(--soft)}
+ .main{padding:18px 14px calc(96px + env(safe-area-inset-bottom));gap:18px}
+ #net{bottom:calc(65px + env(safe-area-inset-bottom))}
+ #toast{bottom:calc(88px + env(safe-area-inset-bottom))}
+ .head{gap:12px}
+ .head h1{font-size:27px}
+ .kpis{gap:10px}
+ .kpi{padding:14px 15px;border-radius:14px}
+ .kpi .v{font-size:19px}
+ .kpi.dark{padding:18px 18px 16px;border-radius:18px}
+ .kpi.dark .v{font-size:36px}
+ .card{padding:18px 14px;border-radius:14px}
+ .grow,.grow.paid,.grow.pend{display:flex;padding:6px 0 6px 0}
+ .gamt,.grow .gamt{width:90px;font-size:14.5px;padding:0 4px}
+ .grow .icon{width:30px;flex-basis:30px}
+ .chk{flex-basis:38px;width:38px}
+ .tsel,.tsel.on{max-width:134px}
+ .gname{padding:0 4px}
+ .gmeta{padding:0 4px;gap:5px}
+ form.addrow .field{flex:1 1 130px}
+ form.addrow .field:first-child{flex:1 1 100%}
+ form.addrow .btn{flex:1 1 100%}
+}
 </style>
 </head>
 <body>
@@ -513,24 +621,36 @@ function mesDificil() {
   const l = ids.map(i => ({ id:i, saldo:calc(i).cierre, curso: i===hoy }));
   return l.reduce((m,x) => x.saldo<m.saldo ? x : m, l[0]);
 }
-function tarOptsSel(sel) { return '<option value="">Sin tarjeta</option>' + S.Tarjetas.map(t => `<option value="${esc(t.id)}"${t.id===sel?' selected':''}>${t.id===sel?'Tarjeta: ':''}${esc(t.nombre)}</option>`).join(''); }
+function tarOptsSel(sel) { return '<option value="">Sin tarjeta</option>' + S.Tarjetas.map(t => `<option value="${esc(t.id)}"${t.id===sel?' selected':''}>${esc(t.nombre)}</option>`).join(''); }
+/* Regla del periodo: del día de pago al cierre, con hoy y los pagos que vienen. */
+function regla(c) {
+  const st = pStart(c.p.id), en = pEnd(c.p.id), hoy = today(), tot = Math.max(1, dayDiff(st,en)+1);
+  const pos = d => Math.min(100, Math.max(0, dayDiff(st,d) / Math.max(1,tot-1) * 100));
+  const dentro = hoy>=st && hoy<=en, dia = dayDiff(st,hoy)+1;
+  const pp = proximosPagos(c).filter(x => x.pay>=st && x.pay<=en);
+  const dots = pp.map(x => `<i class="rdot${x.dd<0?' late':''}" style="left:${pos(x.pay).toFixed(1)}%" title="${esc(x.t.nombre)}: ${fmt(x.monto)} el ${dShort(x.pay)}"></i>`).join('');
+  const quedan = tot-dia;
+  return `<div class="ruler"><div class="rtrack" role="img" aria-label="${dentro?`Día ${dia} de ${tot} del periodo`:'Periodo'}${pp.length?`, ${pp.length} pagos próximos`:''}">${dentro?`<i class="rfill" style="width:${pos(hoy).toFixed(1)}%"></i>`:''}${dots}${dentro?`<b class="rnow" style="left:${pos(hoy).toFixed(1)}%"></b>`:''}</div>`
+    + `<div class="rlab"><span>${dShort(st)}</span><span>${dentro?(quedan===0?'Último día':`Día ${dia} de ${tot} · faltan ${quedan}`):''}</span><span>${dShort(en)}</span></div>`
+    + (pp.length ? `<p class="rnote"><i></i>${pp.length===1?'1 pago próximo':pp.length+' pagos próximos'} por ${fmt(sum(pp,'monto'))}</p>` : '') + `</div>`;
+}
 function vResumen() {
   const c = calc(UI.pid), p = c.p, mm = Number(p.id.slice(5)), primaOn = (mm===6||mm===12);
   const low = puntoBajo(proyectar(UI.pid)), dif = mesDificil() || { id:UI.pid, saldo:low.saldo, curso:true };
   const cierreCls = c.cierre<0 ? ' neg' : '';
   const gastos = c.gastos.map(g => `<div class="grow ${g.pagado?'paid':'pend'}">
-    <button class="chk" type="button" data-act="toggle" data-id="${esc(g.id)}" aria-pressed="${g.pagado?'true':'false'}" aria-label="${g.pagado?'Marcar como pendiente':'Marcar como pagado'}: ${esc(g.nombre)}">${g.pagado?ico('check',20,2.4):''}</button>
-    <div class="gnw"><input class="ghost gname" data-f="Gastos:${esc(g.id)}:nombre:s" value="${esc(g.nombre)}" aria-label="Nombre del gasto"><select class="tsel${g.tarjeta?' on':''}" data-f="Gastos:${esc(g.id)}:tarjeta:s" aria-label="Tarjeta enlazada a ${esc(g.nombre)}">${tarOptsSel(g.tarjeta)}</select><label class="dlim${g.dia?' on':''}">Pagar el día <input class="num" inputmode="numeric" maxlength="2" data-f="Gastos:${esc(g.id)}:dia:n" value="${g.dia||''}" aria-label="Día máximo de pago de ${esc(g.nombre)}" placeholder="—"></label></div>
-    ${numIn('Gastos',esc(g.id),'monto',g.monto,'ghost gamt','Valor de '+g.nombre)}
-    <span class="chip ${g.pagado?'p':'n'}">${g.pagado?'Pagado':'Pendiente'}</span>
+    <button class="chk" type="button" data-act="toggle" data-id="${esc(g.id)}" aria-pressed="${g.pagado?'true':'false'}" aria-label="${g.pagado?'Marcar como pendiente':'Marcar como pagado'}: ${esc(g.nombre)}"><span class="ck">${g.pagado?ico('check',15,2.8):''}</span></button>
+    <div class="gnw"><input class="ghost gname" data-f="Gastos:${esc(g.id)}:nombre:s" value="${esc(g.nombre)}" aria-label="Nombre del gasto"><div class="gmeta"><select class="tsel${g.tarjeta?' on':''}" data-f="Gastos:${esc(g.id)}:tarjeta:s" aria-label="Tarjeta enlazada a ${esc(g.nombre)}">${tarOptsSel(g.tarjeta)}</select><label class="dlim${g.dia?' on':''}">Día <input class="num" inputmode="numeric" maxlength="2" data-f="Gastos:${esc(g.id)}:dia:n" value="${g.dia||''}" aria-label="Día máximo de pago de ${esc(g.nombre)}" placeholder="—"></label></div></div>
+    <div class="gright">${numIn('Gastos',esc(g.id),'monto',g.monto,'ghost gamt','Valor de '+g.nombre)}
+    <span class="chip ${g.pagado?'p':'n'}">${g.pagado?'Pagado':'Pendiente'}</span></div>
     <button class="icon" type="button" data-act="del" data-t="Gastos" data-id="${esc(g.id)}" aria-label="Eliminar ${esc(g.nombre)}">${ico('trash',19)}</button></div>`).join('');
   const tarOpts = '<option value="">Sin tarjeta</option>' + S.Tarjetas.map(t => `<option value="${esc(t.id)}">${esc(t.nombre)}</option>`).join('');
   const ded = c.ded.map(d => `<div class="row"><span>${esc(d.nombre)}${d.pct?` <small>${d.pct}% de sueldo + comisión</small>`:''}</span><span style="display:flex;align-items:center;gap:4px">${d.pct?`<span class="num">− ${fmtN(d.valor)}</span>`:numIn('Deducciones',esc(d.id),'monto',d.monto,'ghost gamt','Valor de '+d.nombre)}<button class="icon" type="button" data-act="del" data-t="Deducciones" data-id="${esc(d.id)}" aria-label="Eliminar ${esc(d.nombre)}">${ico('trash',18)}</button></span></div>`).join('');
   const cum = p.cumplimiento, fac = cum==null ? null : factorDe(cum);
   const nxId = nextId(p.id);
-  return head(`${pName(p.id)} · ${dShort(pStart(p.id))} – ${dShort(pEnd(p.id))}`, 'Resumen del periodo', `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn out" type="button" data-act="fechas">Cambiar fechas</button><button class="btn out" type="button" data-act="cerrar">Cerrar periodo</button></div>`) + `
+  return head(`${pName(p.id)} · ${dShort(pStart(p.id))} – ${dShort(pEnd(p.id))}`, 'Resumen del periodo', `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn out sm" type="button" data-act="fechas">Cambiar fechas</button><button class="btn out sm" type="button" data-act="cerrar">Cerrar periodo</button></div>`) + `
   <div class="kpis">
-   <div class="kpi dark"><p class="l">Saldo actual</p><p class="v num">${fmt(c.saldo)}</p><p class="s">Después de pagos y gasto hormiga</p></div>
+   <div class="kpi dark"><p class="l">Saldo actual</p><p class="v num">${fmt(c.saldo)}</p><p class="s">Después de pagos y gasto hormiga</p>${regla(c)}</div>
    <div class="kpi"><p class="l">Pendiente por pagar</p><p class="v num" style="color:var(--amberT)">${fmt(c.pend)}</p><p class="s">${c.nPend===1?'1 gasto':c.nPend+' gastos'}</p></div>
    <div class="kpi"><p class="l">Saldo al cierre (${dShort(pEnd(p.id))})</p><p class="v num${cierreCls}" style="${c.cierre<0?'':'color:var(--blue)'}">${fmt(c.cierre)}</p><p class="s">Si pagas todo lo pendiente</p></div>
    <div class="kpi"><p class="l">Neto del periodo</p><p class="v num" style="color:var(--blue)">${fmt(c.neto)}</p><p class="s">Ingresos ${fmtN(c.dev)} − deducciones ${fmtN(c.totDed)}</p></div>
@@ -540,7 +660,7 @@ function vResumen() {
   ${c.cierre<0?`<div class="alert" role="alert">Con lo pendiente, este periodo cierra en negativo (${fmt(c.cierre)}).</div>`:''}
   <div class="cols">
    <section class="card" style="flex:1.5 1 520px">
-    <div class="hrow"><div><h2>Gastos fijos</h2><div class="legend"><span><i style="background:var(--blue)"></i>Pagado</span><span><i style="background:#E0A21B"></i>Pendiente</span></div></div></div>
+    <div class="hrow"><div><h2>Gastos fijos</h2><p class="sub" style="margin:4px 0 0">${c.nPend ? `${c.nPend} de ${c.gastos.length} por pagar · toca el círculo al pagar` : 'Todo pagado en este periodo'}</p></div></div>
     <div class="list">${gastos || '<p class="note">Sin gastos en este periodo.</p>'}</div>
     <form class="addrow frow" data-form="gasto"><div class="field" style="flex:2 1 160px"><label for="gn">Nuevo gasto</label><input class="fld" id="gn" name="nombre" required></div><div class="field"><label for="gm">Valor</label><input class="fld num" id="gm" name="monto" inputmode="numeric" required></div><div class="field"><label for="gt">Tarjeta</label><select class="fld" id="gt" name="tarjeta">${tarOpts}</select></div><button class="btn sm" type="submit">${ico('plus',18)} Agregar</button></form>
     <div class="total"><span>Total gastos fijos</span><span class="num">${fmt(c.pagado+c.pend)}</span></div>
