@@ -269,13 +269,15 @@ const ymd = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const D = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); };
 const today = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
 const dayDiff = (a,b) => Math.round((b-a)/864e5);
-const pidOf = d => { let y=d.getFullYear(), m=d.getMonth()+1; if (d.getDate()<20) { m--; if (m===0) { m=12; y--; } } return y+'-'+pad(m); };
+const pidOf = d => { if (typeof S==='object' && S && S.Periodos) { const k = ymd(d), q = S.Periodos.find(p => FECHA_OK.test(p.inicio||'') && FECHA_OK.test(p.fin||'') && k>=p.inicio && k<=p.fin); if (q) return q.id; } let y=d.getFullYear(), m=d.getMonth()+1; if (d.getDate()<20) { m--; if (m===0) { m=12; y--; } } return y+'-'+pad(m); };
 const nextId = id => { let [y,m] = id.split('-').map(Number); m++; if (m>12) { m=1; y++; } return y+'-'+pad(m); };
 const prevId = id => { let [y,m] = id.split('-').map(Number); m--; if (m<1) { m=12; y--; } return y+'-'+pad(m); };
 const pName = id => { const [y,m] = id.split('-').map(Number); return MESES[m-1][0].toUpperCase()+MESES[m-1].slice(1)+' '+y; };
 const pShort = id => { const [y,m] = id.split('-').map(Number); return MS[m-1][0].toUpperCase()+MS[m-1].slice(1)+' '+String(y).slice(2); };
-const pStart = id => { const [y,m] = id.split('-').map(Number); return new Date(y,m-1,20); };
-const pEnd = id => { const [y,m] = id.split('-').map(Number); return new Date(y,m,19); };
+const FECHA_OK = /^\d{4}-\d{2}-\d{2}$/;
+const pStart = id => { const q = (typeof S==='object' && S && S.Periodos) ? S.Periodos.find(p => p.id===id) : null; if (q && FECHA_OK.test(q.inicio||'')) return D(q.inicio); const [y,m] = id.split('-').map(Number); return new Date(y,m-1,20); };
+const pEnd = id => { const q = (typeof S==='object' && S && S.Periodos) ? S.Periodos.find(p => p.id===id) : null; if (q && FECHA_OK.test(q.fin||'')) return D(q.fin); const [y,m] = id.split('-').map(Number); return new Date(y,m,19); };
+const pDef = id => { const [y,m] = id.split('-').map(Number); return [new Date(y,m-1,20), new Date(y,m,19)]; };
 const dShort = d => d.getDate()+' '+MS[d.getMonth()];
 const getP = id => S.Periodos.find(p => p.id===id);
 const toast = (m) => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3500); };
@@ -352,7 +354,7 @@ async function refrescar() {   // volvió la señal y la app se abrió con la co
   } catch(e) {}
 }
 function cerrarSesion() {
-  if (dirty.size && !confirm('Tienes cambios que todavía no se han subido a tu hoja. Si cierras sesión se pierden. ¿Cerrar sesión de todos modos?')) return;
+  if (!confirm(dirty.size ? 'Tienes cambios que todavía no se han subido a tu hoja. Si cierras sesión se pierden. ¿Cerrar sesión de todos modos?' : '¿Cerrar sesión? Después tendrás que entrar de nuevo con tu usuario y clave.')) return;
   api({op:'salir'}).catch(()=>{}); clearTimeout(timer); dirty.clear(); borrarLocal(); salir(false);
 }
 function salir(msg) {
@@ -495,7 +497,7 @@ function vResumen() {
   const ded = c.ded.map(d => `<div class="row"><span>${esc(d.nombre)}${d.pct?` <small>${d.pct}% de sueldo + comisión</small>`:''}</span><span style="display:flex;align-items:center;gap:4px">${d.pct?`<span class="num">− ${fmtN(d.valor)}</span>`:numIn('Deducciones',esc(d.id),'monto',d.monto,'ghost gamt','Valor de '+d.nombre)}<button class="icon" type="button" data-act="del" data-t="Deducciones" data-id="${esc(d.id)}" aria-label="Eliminar ${esc(d.nombre)}">${ico('trash',18)}</button></span></div>`).join('');
   const cum = p.cumplimiento, fac = cum==null ? null : factorDe(cum);
   const nxId = nextId(p.id);
-  return head(`${pName(p.id)} · ${dShort(pStart(p.id))} – ${dShort(pEnd(p.id))}`, 'Resumen del periodo', `<button class="btn out" type="button" data-act="cerrar">Cerrar periodo</button>`) + `
+  return head(`${pName(p.id)} · ${dShort(pStart(p.id))} – ${dShort(pEnd(p.id))}`, 'Resumen del periodo', `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn out" type="button" data-act="fechas">Cambiar fechas</button><button class="btn out" type="button" data-act="cerrar">Cerrar periodo</button></div>`) + `
   <div class="kpis">
    <div class="kpi dark"><p class="l">Saldo actual</p><p class="v num">${fmt(c.saldo)}</p><p class="s">Después de pagos y gasto hormiga</p></div>
    <div class="kpi"><p class="l">Pendiente por pagar</p><p class="v num" style="color:var(--amberT)">${fmt(c.pend)}</p><p class="s">${c.nPend===1?'1 gasto':c.nPend+' gastos'}</p></div>
@@ -644,7 +646,8 @@ function vTarjetas() {
   const mine = S.Tarjetas.filter(t => t.propia), cupoM = sum(mine,'cupo'), deudaM = sum(mine,'deuda');
   const tot = `<div class="tr tcards" style="background:var(--soft);font-weight:700"><span>Total</span><span></span><span></span><span class="r num">${fmtN(cupo)}</span><span class="r num">${fmtN(deuda)}</span><span class="r num" style="color:var(--blue)">${fmt(cupo-deuda)}</span><span></span><span class="r num">${fmt(sum(S.Tarjetas.map(t => ({v:cu[t.id]||0})),'v'))}</span><span></span><span></span></div>`
     + `<div class="tr tcards" style="font-weight:600"><span>Solo mías</span><span></span><span></span><span class="r num">${fmtN(cupoM)}</span><span class="r num">${fmtN(deudaM)}</span><span class="r num" style="color:var(--blue)">${fmt(cupoM-deudaM)}</span><span></span><span></span><span></span><span></span></div>`;
-  const compras = S.Compras.slice().reverse().slice(0,5).map(comprasFila).join('');
+  const _lo = ymd(pStart(UI.pid)), _hi = ymd(pEnd(UI.pid));
+  const compras = S.Compras.filter(x => x.fecha >= _lo && x.fecha <= _hi).sort((p,q) => p.fecha < q.fecha ? 1 : p.fecha > q.fecha ? -1 : 0).slice(0,5).map(comprasFila).join('');
   return head(`${pName(UI.pid)} · ${dShort(pStart(UI.pid))} – ${dShort(pEnd(UI.pid))}`, 'Tarjetas y deuda') + `
   <div class="kpis">
    <div class="kpi dark"><p class="l">Deuda total en tarjetas</p><p class="v num">${fmt(deuda)}</p></div>
@@ -655,7 +658,7 @@ function vTarjetas() {
    <section class="card" style="flex:1 1 440px"><h2>¿Con qué tarjeta compro?</h2><p class="sub">Gana la que te da más días para pagar, con cupo suficiente.</p>
     <div class="frow" style="margin-bottom:18px"><div class="field"><label for="sv">Valor de la compra</label><input class="fld num" id="sv" inputmode="numeric" data-sim="valor" value="${UI.sim.valor?fmtN(UI.sim.valor):''}"></div><div class="field"><label for="sf">Fecha</label><input class="fld" id="sf" type="date" data-sim="fecha" value="${UI.sim.fecha}"></div><div class="field" style="flex:2 1 160px"><label for="sd">Descripción</label><input class="fld" id="sd" data-sim="desc" value="${esc(UI.sim.desc)}"></div></div>
     <div id="simres">${simHtml()}</div>
-    ${compras?`<div class="h3">Últimas compras</div>${compras}`:''}
+    ${compras?`<div class="h3">Últimas compras del periodo</div>${compras}`:''}
     ${S.Compras.length?comprasTodasHtml():''}
    </section>
    <section class="card" style="flex:1.2 1 480px"><h2>Cómo baja tu deuda</h2><p class="sub">Con tus cuotas de este periodo y la tasa de cada tarjeta.</p>${areaChart(series.slice().reverse().reverse(), labels, mx)}<div class="legend">${series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div></section>
@@ -726,21 +729,53 @@ function setIcons() {
 }
 
 /* ---------- periodos ---------- */
-function crearPeriodo(id) {
+function crearPeriodo(id, inicio) {
   const prev = prevId(id), pp = getP(prev);
   const c = pp ? calc(prev) : null;
   const comi = !pp ? 0 : (pp.cumplimiento!=null ? Math.round(factorDe(pp.cumplimiento)*(CFG.variable_base||0)) : (pp.comision||0));
-  S.Periodos.push({ id, nombre:pName(id), inicio:ymd(pStart(id)), fin:ymd(pEnd(id)), sueldo: pp?pp.sueldo:0, cumplimiento:null, comision:comi, prima:0, adicionales:0, efectivo: c?Math.round(c.cierre):0 });
+  S.Periodos.push({ id, nombre:pName(id), inicio:ymd(inicio||pDef(id)[0]), fin:ymd(pDef(id)[1]), sueldo: pp?pp.sueldo:0, cumplimiento:null, comision:comi, prima:0, adicionales:0, efectivo: c?Math.round(c.cierre):0 });
   S.Gastos.filter(g => g.periodo===prev).forEach(g => S.Gastos.push(Object.assign({}, g, { id:uid(), periodo:id, pagado:0 })));
   S.Deducciones.filter(d => d.periodo===prev).forEach(d => S.Deducciones.push(Object.assign({}, d, { id:uid(), periodo:id })));
   ['Periodos','Gastos','Deducciones'].forEach(touch);
+}
+const fechaTxt = d => pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear();
+function parseFecha(t, y0) {
+  const m = String(t||'').trim().match(/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?$/); if (!m) return null;
+  let y = m[3] ? Number(m[3]) : y0; if (y < 100) y += 2000;
+  const d = new Date(y, Number(m[2])-1, Number(m[1]));
+  return (d.getFullYear()===y && d.getMonth()===Number(m[2])-1 && d.getDate()===Number(m[1])) ? d : null;
+}
+/* Cambia inicio y/o fin de un periodo, ajusta los vecinos para que no se crucen y reasigna hormiga y compras por fecha. */
+function fijarFechas(id, ini, fin) {
+  const p = getP(id); if (!p) return;
+  p.inicio = ymd(ini || pStart(id)); p.fin = ymd(fin || pEnd(id));
+  const prev = getP(prevId(id)), nxt = getP(nextId(id));
+  if (ini && prev) prev.fin = ymd(new Date(ini.getFullYear(), ini.getMonth(), ini.getDate()-1));
+  if (fin && nxt) nxt.inicio = ymd(new Date(fin.getFullYear(), fin.getMonth(), fin.getDate()+1));
+  S.Hormiga.forEach(h => { const q = pidOf(D(h.fecha)); if (q !== h.periodo && getP(q)) h.periodo = q; });
+  S.Compras.forEach(c => { const q = pidOf(D(c.fecha)); if (q !== c.periodo && getP(q)) c.periodo = q; });
+  ['Periodos','Hormiga','Compras'].forEach(touch);
+}
+function cambiarFechas() {
+  const p = getP(UI.pid); if (!p) return;
+  const a = prompt(`Fecha en que EMPIEZA ${pName(p.id)} (DD/MM/AAAA):`, fechaTxt(pStart(p.id))); if (a === null) return;
+  const b = prompt(`Fecha en que TERMINA ${pName(p.id)} (DD/MM/AAAA):`, fechaTxt(pEnd(p.id))); if (b === null) return;
+  const ini = parseFecha(a, pStart(p.id).getFullYear()), fin = parseFecha(b, pEnd(p.id).getFullYear());
+  if (!ini || !fin || fin < ini) { alert('Fechas no válidas. Usa el formato DD/MM/AAAA y que el final no sea antes del inicio.'); return; }
+  fijarFechas(p.id, ini, fin); render(); toast('Fechas actualizadas: ' + dShort(ini) + ' – ' + dShort(fin));
 }
 function irSiguiente(conf) {
   const n = nextId(UI.pid);
   if (!getP(n)) {
     const c = calc(UI.pid);
     if (!confirm(`¿Abrir ${pName(n)}? Se copian tus gastos fijos (sin pagar) y las deducciones, y el saldo al cierre (${fmt(c.cierre)}) pasa como efectivo inicial. La comisión sale del cumplimiento que anotaste; si no lo anotaste, se copia la del periodo actual y la puedes editar.`)) return;
-    crearPeriodo(n);
+    const hoy = today(), def = (hoy > pStart(UI.pid) && hoy < pDef(n)[1]) ? hoy : pDef(n)[0];
+    const r = prompt(`¿Desde qué fecha empieza ${pName(n)} (el día que te pagaron)? Escríbela como DD/MM/AAAA. ${pName(UI.pid)} cerrará el día anterior.`, fechaTxt(def));
+    if (r === null) return;
+    const ini = parseFecha(r, def.getFullYear());
+    if (!ini || ini <= pStart(UI.pid) || ini > pDef(n)[1]) { alert('Esa fecha no es válida: debe ser posterior al inicio de ' + pName(UI.pid) + '. Intenta de nuevo con el formato DD/MM/AAAA.'); return; }
+    crearPeriodo(n, ini);
+    fijarFechas(UI.pid, null, new Date(ini.getFullYear(), ini.getMonth(), ini.getDate()-1));
   }
   UI.pid = n; UI.dia = null; render();
 }
@@ -759,6 +794,7 @@ document.addEventListener('click', e => {
   else if (a==='prev') { const p = prevId(UI.pid); if (getP(p)) { UI.pid = p; UI.dia = null; render(); } else toast('No hay un periodo anterior registrado.'); }
   else if (a==='next') irSiguiente();
   else if (a==='cerrar') irSiguiente();
+  else if (a==='fechas') cambiarFechas();
   else if (a==='logout') cerrarSesion();
   else if (a==='toggle') { const g = S.Gastos.find(x => x.id===id); g.pagado = g.pagado ? 0 : 1; touch('Gastos'); const tj = ajustarDeuda(g, g.pagado ? -1 : 1); render(); if (tj) toast(g.pagado ? `Pago aplicado a ${tj.nombre}: disponible ${fmt((tj.cupo||0)-(tj.deuda||0))}` : `Pago revertido en ${tj.nombre}`); }
   else if (a==='del') {
