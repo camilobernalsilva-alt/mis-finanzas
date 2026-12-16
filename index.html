@@ -467,11 +467,13 @@ function proximosPagos(c) {
   const hoy = today(), cu = cuotas(c), out = [];
   S.Tarjetas.forEach(t => {
     if (!(t.deuda>0)) return;
+    const lig = c.gastos.filter(g => g.tarjeta===t.id), pen = lig.filter(g => !g.pagado);
+    if (lig.length && !pen.length) return; /* la cuota de este periodo ya se pagó */
     for (let k=-1; k<=1; k++) {
       const cut = new Date(hoy.getFullYear(), hoy.getMonth()+k, t.corte);
       const pay = new Date(cut.getFullYear(), cut.getMonth(), cut.getDate()+(t.plazo||15));
       const dd = dayDiff(hoy, pay);
-      if (dd>=0 && dd<=20) { out.push({ t, pay, dd, cuota: cu[t.id]>0, monto: cu[t.id]>0 ? cu[t.id] : t.deuda }); break; }
+      if (dd>=0 && dd<=20) { out.push({ t, pay, dd, cuota: pen.length>0, monto: pen.length ? sum(pen,'monto') : t.deuda }); break; }
     }
   });
   return out.sort((a,b) => a.dd-b.dd);
@@ -481,7 +483,11 @@ function pagosHtml(c) {
   const pend = c.nPend ? `<div class="row"><span><b>Gastos fijos pendientes</b><small>${c.nPend===1?'1 gasto':c.nPend+' gastos'} por pagar en este periodo</small></span><b class="num" style="color:var(--amberT)">${fmt(c.pend)}</b></div>` : '';
   return `<section class="card"><h2>Próximos pagos</h2><p class="sub">Tarjetas con deuda que vencen en los próximos 20 días.</p>${rows || '<p class="note" style="margin:0 0 8px">Ninguna tarjeta con deuda vence en los próximos 20 días.</p>'}${pend}</section>`;
 }
-function puntoBajo(pr) { const r = pr.rows.slice(0,12); return r.reduce((m,x) => x.saldo<m.saldo ? x : m, r[0]); }
+function puntoBajo(pr) {
+  const r = pr.rows.slice(0,12).slice(); const pv = getP(prevId(r[0].id));
+  if (pv) r.unshift({ id:pv.id, mes:pShort(pv.id), saldo:calc(pv.id).cierre }); /* incluye el cierre del mes anterior */
+  return r.reduce((m,x) => x.saldo<m.saldo ? x : m, r[0]);
+}
 function tarOptsSel(sel) { return '<option value="">Sin tarjeta</option>' + S.Tarjetas.map(t => `<option value="${esc(t.id)}"${t.id===sel?' selected':''}>${t.id===sel?'Tarjeta: ':''}${esc(t.nombre)}</option>`).join(''); }
 function vResumen() {
   const c = calc(UI.pid), p = c.p, mm = Number(p.id.slice(5)), primaOn = (mm===6||mm===12);
