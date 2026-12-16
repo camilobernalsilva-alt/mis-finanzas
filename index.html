@@ -657,7 +657,7 @@ function vTarjetas() {
   </div>
   <section class="card"><div class="hrow"><h2>Tus tarjetas</h2><button class="btn out sm" type="button" data-act="addtar">${ico('plus',18)} Agregar tarjeta</button></div>
    <div class="tbl" tabindex="0" role="region" aria-label="Tabla de tarjetas, se desplaza de lado"><div><div class="tr h tcards"><span>Tarjeta</span><span>Corte</span><span>Plazo</span><span class="r">Cupo</span><span class="r">Deuda</span><span class="r">Disponible</span><span class="r">Tasa %</span><span class="r">Cuota</span><span class="r">Mía</span><span></span></div>${rows}${tot}</div></div>
-   <p class="note">La cuota sale de los gastos fijos que enlazas a cada tarjeta. La deuda la actualizas con los datos de tu banco; las compras que registres aquí se suman solas.</p></section>`;
+   <p class="note">La cuota sale de los gastos fijos que enlazas a cada tarjeta. La deuda la actualizas con los datos de tu banco; las compras que registres aquí se suman solas. Al marcar como pagado un gasto enlazado a una tarjeta, su deuda baja y el disponible sube (si lo desmarcas, vuelve).</p></section>`;
 }
 
 function vProy() {
@@ -740,6 +740,12 @@ function irSiguiente(conf) {
   UI.pid = n; UI.dia = null; render();
 }
 
+/* Pagar un gasto enlazado a una tarjeta baja su deuda (sube el disponible); desmarcarlo la devuelve. */
+function ajustarDeuda(g, signo) {
+  const t = g && g.tarjeta ? S.Tarjetas.find(z => z.id===g.tarjeta) : null; if (!t) return null;
+  t.deuda = Math.max(0, (t.deuda||0) + signo*(g.monto||0)); touch('Tarjetas'); return t;
+}
+
 /* ---------- eventos ---------- */
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el || !S) { if (el && el.dataset.act==='logout') cerrarSesion(); return; }
@@ -749,10 +755,11 @@ document.addEventListener('click', e => {
   else if (a==='next') irSiguiente();
   else if (a==='cerrar') irSiguiente();
   else if (a==='logout') cerrarSesion();
-  else if (a==='toggle') { const g = S.Gastos.find(x => x.id===id); g.pagado = g.pagado ? 0 : 1; touch('Gastos'); render(); }
+  else if (a==='toggle') { const g = S.Gastos.find(x => x.id===id); g.pagado = g.pagado ? 0 : 1; touch('Gastos'); const tj = ajustarDeuda(g, g.pagado ? -1 : 1); render(); if (tj) toast(g.pagado ? `Pago aplicado a ${tj.nombre}: disponible ${fmt((tj.cupo||0)-(tj.deuda||0))}` : `Pago revertido en ${tj.nombre}`); }
   else if (a==='del') {
     const t = el.dataset.t, i = S[t].findIndex(x => x.id===id); if (i<0) return;
     if (t==='Tarjetas' && !confirm('¿Eliminar esta tarjeta?')) return;
+    if (t==='Gastos' && S.Gastos[i].pagado) ajustarDeuda(S.Gastos[i], 1);
     if (t==='Compras') { const x = S.Compras[i], tj = S.Tarjetas.find(z => z.id===x.tarjeta); if (tj) { tj.deuda = Math.max(0,(tj.deuda||0)-(x.valor||0)); touch('Tarjetas'); } }
     S[t].splice(i,1); touch(t); render();
   }
@@ -789,6 +796,7 @@ document.addEventListener('change', e => {
   if (el.dataset.f) {
     const [t,id,campo,tipo] = el.dataset.f.split(':');
     const row = S[t].find(x => x.id===id); if (!row) return;
+    if (t==='Gastos' && campo==='monto' && row.pagado && row.tarjeta) { const antes = row.monto||0, nuevo = parseNum(el.value); ajustarDeuda(Object.assign({}, row, { monto: nuevo-antes }), -1); }
     row[campo] = tipo==='n' ? parseNum(el.value) : tipo==='d' ? (parseDec(el.value)||0) : tipo==='b' ? (el.checked?1:0) : el.value.trim();
     touch(t); render();
   } else if (el.dataset.pf) {
