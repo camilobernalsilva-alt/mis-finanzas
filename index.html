@@ -284,6 +284,53 @@ body{background:var(--bg)}
  form.addrow .field:first-child{flex:1 1 100%}
  form.addrow .btn{flex:1 1 100%}
 }
+/* ===== Capa de diseño 2b: resto de la app ===== */
+.opt{padding:12px 14px;gap:6px}
+.opt .d{font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.opt .t small{font-size:12.5px}
+.opt small{font-size:12.5px!important}
+.opt .btn{min-height:38px;font-size:13px}
+.opt.no{padding:10px 14px;font-size:13px}
+.rec{font-size:11px;padding:3px 8px;border-radius:6px}
+.bar{height:6px}.bar i{height:6px;background:#9DB7F5}
+.opt.best .bar i{background:var(--blue)}
+.legend{font-size:12.5px;gap:12px}
+.legend i{width:10px;height:10px;border-radius:3px}
+.cal{gap:5px}
+.day{min-height:84px;padding:8px}
+.day.has{border-width:1px}
+.tbl>.tprojw{min-width:560px}
+.tproj{font-size:14px}
+.tfac .fld{height:36px}
+/* tarjetas en celular: fichas en vez de tabla */
+.tcl{display:none}
+.tci{border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px;background:#fff}
+.tci-h{display:flex;align-items:center;gap:4px}
+.tci-n{flex:1 1 auto;min-width:0;font-weight:700;font-size:16px;height:34px;padding:0 4px}
+.tci-m{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--muted);min-height:44px;padding:0 4px}
+.tci-m input{width:18px;height:18px;accent-color:var(--blue)}
+.tci-d{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;color:var(--muted);margin:2px 4px 6px}
+.tci-d b{font-size:15px;color:var(--blue);margin-left:4px}
+.tci .bar{margin:0 4px}
+.tci .bar i.hi{background:var(--coral)}
+.tci-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.tci-g label,.tci-g>div{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600;color:var(--muted)}
+.tci-g .fld{height:36px;padding:0 8px;font-size:14px;font-weight:600;color:var(--ink)}
+.tci-g>div b{height:36px;display:flex;align-items:center;font-size:14px;color:var(--ink)}
+.tci-tot{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:12px;background:var(--soft);font-size:13px;font-weight:600}
+.tci-tot b{display:block;font-size:15px}
+@media(max-width:860px){
+ .tbl-t{display:none}
+ .tcl{display:flex;flex-direction:column;gap:10px}
+ .day{min-height:58px;padding:5px}
+ .cal{gap:4px}
+ .day .amt:not(.num){display:none}
+ .day .amt.num{font-size:10.5px}
+ .tbl>.tprojw{min-width:0}
+ .tproj{font-size:12.5px;grid-template-columns:.8fr 1fr 1fr 1.1fr;gap:6px}
+ .tr{padding:6px 4px}
+ .opt .d{font-size:16px}
+}
 </style>
 </head>
 <body>
@@ -795,6 +842,12 @@ function vTarjetas() {
     <label style="display:flex;justify-content:center"><input type="checkbox" data-f="Tarjetas:${esc(t.id)}:propia:b" ${t.propia?'checked':''} aria-label="${esc(t.nombre)} es mía" style="width:22px;height:22px"></label>
     <button class="icon" type="button" data-act="del" data-t="Tarjetas" data-id="${esc(t.id)}" aria-label="Eliminar ${esc(t.nombre)}">${ico('trash',19)}</button></div>`).join('');
   const mine = S.Tarjetas.filter(t => t.propia), cupoM = sum(mine,'cupo'), deudaM = sum(mine,'deuda');
+  const tcl = S.Tarjetas.slice().sort(byO).map(t => { const id = esc(t.id), disp = (t.cupo||0)-(t.deuda||0), pct = t.cupo>0 ? Math.min(100, Math.max(0, (t.deuda||0)/t.cupo*100)) : 0;
+    const f = (k,l,v,m='numeric') => `<label>${l}<input class="fld num" inputmode="${m}" data-f="Tarjetas:${id}:${k}:${m==='decimal'?'d':'n'}" value="${v}" aria-label="${l} de ${esc(t.nombre)}"></label>`;
+    return `<div class="tci"><div class="tci-h"><input class="ghost tci-n" data-f="Tarjetas:${id}:nombre:s" value="${esc(t.nombre)}" aria-label="Nombre de la tarjeta"><label class="tci-m"><input type="checkbox" data-f="Tarjetas:${id}:propia:b" ${t.propia?'checked':''}>Mía</label><button class="icon" type="button" data-act="del" data-t="Tarjetas" data-id="${id}" aria-label="Eliminar ${esc(t.nombre)}">${ico('trash',18)}</button></div>
+      <div class="tci-d"><span>Disponible<b class="num">${fmt(disp)}</b></span><span class="num">${Math.round(pct)}% usado</span></div>
+      <div class="bar" role="img" aria-label="Usado ${Math.round(pct)}% del cupo"><i class="${pct>=80?'hi':''}" style="width:${pct.toFixed(1)}%"></i></div>
+      <div class="tci-g">${f('deuda','Deuda',fmtN(t.deuda))}${f('cupo','Cupo',fmtN(t.cupo))}${f('tasa','Tasa %',String(t.tasa).replace('.',','),'decimal')}${f('corte','Día de corte',t.corte)}${f('plazo','Días de plazo',t.plazo)}<div>Cuota<b class="num">${cu[t.id]?fmt(cu[t.id]):'—'}</b></div></div></div>`; }).join('');
   const tot = `<div class="tr tcards" style="background:var(--soft);font-weight:700"><span>Total</span><span></span><span></span><span class="r num">${fmtN(cupo)}</span><span class="r num">${fmtN(deuda)}</span><span class="r num" style="color:var(--blue)">${fmt(cupo-deuda)}</span><span></span><span class="r num">${fmt(sum(S.Tarjetas.map(t => ({v:cu[t.id]||0})),'v'))}</span><span></span><span></span></div>`
     + `<div class="tr tcards" style="font-weight:600"><span>Solo mías</span><span></span><span></span><span class="r num">${fmtN(cupoM)}</span><span class="r num">${fmtN(deudaM)}</span><span class="r num" style="color:var(--blue)">${fmt(cupoM-deudaM)}</span><span></span><span></span><span></span><span></span></div>`;
   const _lo = ymd(pStart(UI.pid)), _hi = ymd(pEnd(UI.pid));
@@ -815,7 +868,8 @@ function vTarjetas() {
    <section class="card" style="flex:1.2 1 480px"><h2>Cómo baja tu deuda</h2><p class="sub">Con tus cuotas de este periodo y la tasa de cada tarjeta.</p>${areaChart(series.slice().reverse().reverse(), labels, mx)}<div class="legend">${series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div></section>
   </div>
   <section class="card"><div class="hrow"><h2>Tus tarjetas</h2><button class="btn out sm" type="button" data-act="addtar">${ico('plus',18)} Agregar tarjeta</button></div>
-   <div class="tbl" tabindex="0" role="region" aria-label="Tabla de tarjetas, se desplaza de lado"><div><div class="tr h tcards"><span>Tarjeta</span><span>Corte</span><span>Plazo</span><span class="r">Cupo</span><span class="r">Deuda</span><span class="r">Disponible</span><span class="r">Tasa %</span><span class="r">Cuota</span><span class="r">Mía</span><span></span></div>${rows}${tot}</div></div>
+   <div class="tbl tbl-t" tabindex="0" role="region" aria-label="Tabla de tarjetas, se desplaza de lado"><div><div class="tr h tcards"><span>Tarjeta</span><span>Corte</span><span>Plazo</span><span class="r">Cupo</span><span class="r">Deuda</span><span class="r">Disponible</span><span class="r">Tasa %</span><span class="r">Cuota</span><span class="r">Mía</span><span></span></div>${rows}${tot}</div></div>
+   <div class="tcl">${tcl}<div class="tci-tot"><span>Deuda total<b class="num">${fmt(deuda)}</b></span><span style="text-align:right">Disponible<b class="num" style="color:var(--blue)">${fmt(cupo-deuda)}</b></span></div>${mine.length<S.Tarjetas.length?`<div class="tci-tot" style="background:#fff;border:1px solid var(--line)"><span>Solo mías: deuda<b class="num">${fmt(deudaM)}</b></span><span style="text-align:right">Disponible<b class="num">${fmt(cupoM-deudaM)}</b></span></div>`:''}</div>
    <p class="note">La cuota sale de los gastos fijos que enlazas a cada tarjeta. La deuda la actualizas con los datos de tu banco; las compras que registres aquí se suman solas. Al marcar como pagado un gasto enlazado a una tarjeta, su deuda baja y el disponible sube (si lo desmarcas, vuelve).</p></section>`;
 }
 
@@ -833,7 +887,7 @@ function vProy() {
   </div>
   ${neg?`<div class="alert" role="alert">En el periodo ${pName(neg.id)} tu saldo proyectado queda en negativo (${fmt(neg.saldo)}).</div>`:''}
   <section class="card"><h2>Saldo al cierre de cada periodo</h2><div class="legend" style="margin:8px 0 14px"><span><i style="background:#1F5FBF"></i>Periodo normal</span><span><i style="background:#D98E04"></i>Periodo con prima</span><span><i style="background:#B83A28"></i>Saldo negativo</span></div><div style="overflow-x:auto" tabindex="0" role="region" aria-label="Gráfico del saldo por periodo, se desplaza de lado"><div style="min-width:640px">${barChart(rows)}</div></div></section>
-  <section class="card"><h2 style="margin-bottom:16px">Detalle por periodo</h2><div class="tbl" tabindex="0" role="region" aria-label="Detalle por periodo, se desplaza de lado"><div style="min-width:560px"><div class="tr h tproj"><span>Periodo</span><span class="r">Ingresos</span><span class="r">Gastos</span><span class="r">Saldo al cierre</span></div>${tr}</div></div>
+  <section class="card"><h2 style="margin-bottom:16px">Detalle por periodo</h2><div class="tbl" tabindex="0" role="region" aria-label="Detalle por periodo, se desplaza de lado"><div class="tprojw"><div class="tr h tproj"><span>Periodo</span><span class="r">Ingresos</span><span class="r">Gastos</span><span class="r">Saldo al cierre</span></div>${tr}</div></div>
    <p class="note">Supuestos: ingresos y gastos fijos iguales a los de ${pName(UI.pid)}; la prima se estima con el valor de Ajustes. Las cuotas de tarjeta terminan cuando la deuda llega a cero; una tarjeta con deuda y sin cuota se asume pagada completa el periodo siguiente. No incluye gasto hormiga ni compras futuras.</p></section>`;
 }
 
