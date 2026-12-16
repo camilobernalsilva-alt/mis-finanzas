@@ -472,6 +472,7 @@ function proximosPagos(c) {
     if (!(t.deuda>0)) return;
     const lig = c.gastos.filter(g => g.tarjeta===t.id), pen = lig.filter(g => !g.pagado);
     if (lig.length && !pen.length) return; /* la cuota de este periodo ya se pagó */
+    if (pen.some(g => g.dia>0)) return; /* ya sale como gasto fijo con su día máximo */
     for (let k=-1; k<=1; k++) {
       const cut = new Date(hoy.getFullYear(), hoy.getMonth()+k, t.corte);
       const pay = new Date(cut.getFullYear(), cut.getMonth(), cut.getDate()+(t.plazo||15));
@@ -479,9 +480,9 @@ function proximosPagos(c) {
       if (dd>=0 && dd<=20) { out.push({ t, pay, dd, cuota: pen.length>0, monto: pen.length ? sum(pen,'monto') : t.deuda }); break; }
     }
   });
-  /* gastos fijos sin tarjeta con día máximo de pago, aún pendientes */
+  /* gastos fijos con día máximo de pago, aún pendientes */
   const st = pStart(c.p.id), en = pEnd(c.p.id);
-  c.gastos.filter(g => !g.tarjeta && !g.pagado && g.dia>0).forEach(g => {
+  c.gastos.filter(g => !g.pagado && g.dia>0).forEach(g => {
     const cand = [];
     for (let k=0; k<=1; k++) {
       const y = st.getFullYear(), m = st.getMonth()+k, dm = new Date(y, m+1, 0).getDate();
@@ -519,7 +520,7 @@ function vResumen() {
   const cierreCls = c.cierre<0 ? ' neg' : '';
   const gastos = c.gastos.map(g => `<div class="grow ${g.pagado?'paid':'pend'}">
     <button class="chk" type="button" data-act="toggle" data-id="${esc(g.id)}" aria-pressed="${g.pagado?'true':'false'}" aria-label="${g.pagado?'Marcar como pendiente':'Marcar como pagado'}: ${esc(g.nombre)}">${g.pagado?ico('check',20,2.4):''}</button>
-    <div class="gnw"><input class="ghost gname" data-f="Gastos:${esc(g.id)}:nombre:s" value="${esc(g.nombre)}" aria-label="Nombre del gasto"><select class="tsel${g.tarjeta?' on':''}" data-f="Gastos:${esc(g.id)}:tarjeta:s" aria-label="Tarjeta enlazada a ${esc(g.nombre)}">${tarOptsSel(g.tarjeta)}</select>${g.tarjeta?'':`<label class="dlim${g.dia?' on':''}">Pagar el día <input class="num" inputmode="numeric" maxlength="2" data-f="Gastos:${esc(g.id)}:dia:n" value="${g.dia||''}" aria-label="Día máximo de pago de ${esc(g.nombre)}" placeholder="—"></label>`}</div>
+    <div class="gnw"><input class="ghost gname" data-f="Gastos:${esc(g.id)}:nombre:s" value="${esc(g.nombre)}" aria-label="Nombre del gasto"><select class="tsel${g.tarjeta?' on':''}" data-f="Gastos:${esc(g.id)}:tarjeta:s" aria-label="Tarjeta enlazada a ${esc(g.nombre)}">${tarOptsSel(g.tarjeta)}</select><label class="dlim${g.dia?' on':''}">Pagar el día <input class="num" inputmode="numeric" maxlength="2" data-f="Gastos:${esc(g.id)}:dia:n" value="${g.dia||''}" aria-label="Día máximo de pago de ${esc(g.nombre)}" placeholder="—"></label></div>
     ${numIn('Gastos',esc(g.id),'monto',g.monto,'ghost gamt','Valor de '+g.nombre)}
     <span class="chip ${g.pagado?'p':'n'}">${g.pagado?'Pagado':'Pendiente'}</span>
     <button class="icon" type="button" data-act="del" data-t="Gastos" data-id="${esc(g.id)}" aria-label="Eliminar ${esc(g.nombre)}">${ico('trash',19)}</button></div>`).join('');
