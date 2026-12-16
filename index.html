@@ -488,10 +488,17 @@ function puntoBajo(pr) {
   if (pv) r.unshift({ id:pv.id, mes:pShort(pv.id), saldo:calc(pv.id).cierre }); /* incluye el cierre del mes anterior */
   return r.reduce((m,x) => x.saldo<m.saldo ? x : m, r[0]);
 }
+/* Mes más difícil: el cierre más bajo de todos los periodos registrados hasta hoy. */
+function mesDificil() {
+  const hoy = pidOf(today()), ids = S.Periodos.map(p => p.id).filter(i => i <= hoy).sort();
+  if (!ids.length) return null;
+  const l = ids.map(i => ({ id:i, saldo:calc(i).cierre, curso: i===hoy }));
+  return l.reduce((m,x) => x.saldo<m.saldo ? x : m, l[0]);
+}
 function tarOptsSel(sel) { return '<option value="">Sin tarjeta</option>' + S.Tarjetas.map(t => `<option value="${esc(t.id)}"${t.id===sel?' selected':''}>${t.id===sel?'Tarjeta: ':''}${esc(t.nombre)}</option>`).join(''); }
 function vResumen() {
   const c = calc(UI.pid), p = c.p, mm = Number(p.id.slice(5)), primaOn = (mm===6||mm===12);
-  const low = puntoBajo(proyectar(UI.pid));
+  const low = puntoBajo(proyectar(UI.pid)), dif = mesDificil() || { id:UI.pid, saldo:low.saldo, curso:true };
   const cierreCls = c.cierre<0 ? ' neg' : '';
   const gastos = c.gastos.map(g => `<div class="grow ${g.pagado?'paid':'pend'}">
     <button class="chk" type="button" data-act="toggle" data-id="${esc(g.id)}" aria-pressed="${g.pagado?'true':'false'}" aria-label="${g.pagado?'Marcar como pendiente':'Marcar como pagado'}: ${esc(g.nombre)}">${g.pagado?ico('check',20,2.4):''}</button>
@@ -509,7 +516,7 @@ function vResumen() {
    <div class="kpi"><p class="l">Pendiente por pagar</p><p class="v num" style="color:var(--amberT)">${fmt(c.pend)}</p><p class="s">${c.nPend===1?'1 gasto':c.nPend+' gastos'}</p></div>
    <div class="kpi"><p class="l">Saldo al cierre (${dShort(pEnd(p.id))})</p><p class="v num${cierreCls}" style="${c.cierre<0?'':'color:var(--blue)'}">${fmt(c.cierre)}</p><p class="s">Si pagas todo lo pendiente</p></div>
    <div class="kpi"><p class="l">Neto del periodo</p><p class="v num" style="color:var(--blue)">${fmt(c.neto)}</p><p class="s">Ingresos ${fmtN(c.dev)} − deducciones ${fmtN(c.totDed)}</p></div>
-   <div class="kpi"><p class="l">Punto más bajo (12 periodos)</p><p class="v num${low.saldo<0?' neg':''}" style="${low.saldo<0?'':'color:var(--blue)'}">${fmt(low.saldo)}</p><p class="s">${low.mes}${low.saldo<0?' · el dinero no alcanza':' · tu momento más apretado'}</p></div>
+   <div class="kpi"><p class="l">Mes más difícil</p><p class="v num${dif.saldo<0?' neg':''}" style="${dif.saldo<0?'':'color:var(--blue)'}">${fmt(dif.saldo)}</p><p class="s">${pName(dif.id)}${dif.saldo<0?' · cerró en negativo':' · tu cierre más bajo'}${dif.curso?' (en curso)':''}</p></div>
   </div>
   ${pagosHtml(c)}
   ${c.cierre<0?`<div class="alert" role="alert">Con lo pendiente, este periodo cierra en negativo (${fmt(c.cierre)}).</div>`:''}
