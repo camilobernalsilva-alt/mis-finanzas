@@ -331,6 +331,41 @@ body{background:var(--bg)}
  .tr{padding:6px 4px}
  .opt .d{font-size:16px}
 }
+/* ===== Capa 2c: ingresos y deducciones como desprendible ===== */
+.payb{margin:6px 0 4px}
+.payb-bar{display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--line)}
+.payb-bar i{background:var(--blue)}
+.payb-bar b{background:#E8907F}
+.payb-l{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:12.5px;color:var(--muted);font-weight:600}
+.payb-l i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.payb-l i.n{background:var(--blue)}.payb-l i.d{background:#E8907F}
+.lgrp{font-size:13px;font-weight:700;color:var(--muted);margin:18px 0 6px}
+.led{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.lrow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:6px 8px 6px 14px;border-bottom:1px solid var(--line);background:#fff}
+.lrow:last-child{border-bottom:0}
+.lrow>span:first-child{font-size:14.5px;font-weight:500;min-width:0}
+.lrow small{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+.lval{display:flex;align-items:center;gap:2px;flex:0 0 auto}
+.led .fld{width:128px;height:36px;border:1px solid transparent;background:#F2F4F8;border-radius:8px;text-align:right;font-weight:700;font-size:15px;padding:0 10px}
+.led .fld:hover{border-color:var(--inp)}
+.led .fld:focus{border-color:var(--blue);background:#fff}
+.led .fld:disabled{background:transparent;color:var(--muted);font-weight:500}
+.lrow b.num{font-size:15px;padding-right:10px;white-space:nowrap}
+.lval b.num{padding-right:0;min-width:96px;text-align:right}
+.ltot{background:#F7F9FC}
+.ltot>span:first-child{font-weight:700}
+.lrow .icon{width:36px;height:40px;flex:0 0 36px;color:#9AA5BA}
+.lnk{background:none;border:0;color:var(--blue);font-weight:700;font-size:12px;padding:0;min-height:24px;text-decoration:underline;text-underline-offset:2px}
+.addd{margin:10px 0 14px}
+.addd summary{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 4px;font-weight:700;font-size:14px;color:var(--blue);cursor:pointer;list-style:none}
+.addd summary::-webkit-details-marker{display:none}
+.addd .frow{margin-top:6px;padding:12px;border:1px dashed var(--inp);border-radius:12px}
+.pctw{display:flex;align-items:center;gap:6px}
+.led .pctw .fld{width:84px}
+.pctw i{font-style:normal;font-weight:700;color:var(--muted);padding-right:6px}
+.neg-t{color:var(--coral)}
+@media(max-width:860px){ .led .fld{width:116px} .lrow{padding-left:12px} }
+.led .fld.ded{color:var(--coral)}
 </style>
 </head>
 <body>
@@ -692,7 +727,8 @@ function vResumen() {
     <span class="chip ${g.pagado?'p':'n'}">${g.pagado?'Pagado':'Pendiente'}</span></div>
     <button class="icon" type="button" data-act="del" data-t="Gastos" data-id="${esc(g.id)}" aria-label="Eliminar ${esc(g.nombre)}">${ico('trash',19)}</button></div>`).join('');
   const tarOpts = '<option value="">Sin tarjeta</option>' + S.Tarjetas.map(t => `<option value="${esc(t.id)}">${esc(t.nombre)}</option>`).join('');
-  const ded = c.ded.map(d => `<div class="row"><span>${esc(d.nombre)}${d.pct?` <small>${d.pct}% de sueldo + comisión</small>`:''}</span><span style="display:flex;align-items:center;gap:4px">${d.pct?`<span class="num">− ${fmtN(d.valor)}</span>`:numIn('Deducciones',esc(d.id),'monto',d.monto,'ghost gamt','Valor de '+d.nombre)}<button class="icon" type="button" data-act="del" data-t="Deducciones" data-id="${esc(d.id)}" aria-label="Eliminar ${esc(d.nombre)}">${ico('trash',18)}</button></span></div>`).join('');
+  const ded = c.ded.map(d => `<div class="lrow"><span>${esc(d.nombre)}${d.pct?`<small>${String(d.pct).replace('.',',')} % de sueldo + comisión</small>`:''}</span><span class="lval">${d.pct?`<b class="num neg-t">− ${fmtN(d.valor)}</b>`:numIn('Deducciones',esc(d.id),'monto',d.monto,'fld ded','Valor de '+d.nombre)}<button class="icon" type="button" data-act="del" data-t="Deducciones" data-id="${esc(d.id)}" aria-label="Eliminar ${esc(d.nombre)}">${ico('trash',17)}</button></span></div>`).join('');
+  const pN = c.dev>0 ? Math.max(0, Math.min(100, Math.round(c.neto/c.dev*100))) : 0, pD = c.dev>0 ? 100-pN : 0, pvN = getP(prevId(p.id));
   const cum = p.cumplimiento, fac = cum==null ? null : factorDe(cum);
   const nxId = nextId(p.id);
   return head(`${pName(p.id)} · ${dShort(pStart(p.id))} – ${dShort(pEnd(p.id))}`, 'Resumen del periodo', `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn out sm" type="button" data-act="fechas">Cambiar fechas</button><button class="btn out sm" type="button" data-act="cerrar">Cerrar periodo</button></div>`) + `
@@ -713,21 +749,25 @@ function vResumen() {
     <div class="total"><span>Total gastos fijos</span><span class="num">${fmt(c.pagado+c.pend)}</span></div>
    </section>
    <section class="card" style="flex:1 1 360px">
-    <h2 style="margin-bottom:12px">Ingresos y deducciones</h2>
-    <div class="row"><span>Efectivo inicial<small>Viene del periodo anterior</small></span>${pIn('efectivo',p.efectivo,'Efectivo inicial')}</div>
-    <div class="h3">Ingresos</div>
-    <div class="row"><span>Sueldo básico</span>${pIn('sueldo',p.sueldo,'Sueldo básico')}</div>
-    <div class="row"><span>Comisión (variable)</span>${pIn('comision',p.comision,'Comisión')}</div>
-    <div class="row"><span>Prima de servicios<small>${primaOn?`Estimada: ${fmt(CFG.prima_estimada||0)}`:'Se habilita en junio y diciembre'}</small></span><span style="display:flex;gap:6px;align-items:center">${primaOn&&!p.prima?`<button class="btn out sm" type="button" data-act="useprima">Usar estimada</button>`:''}<span style="width:128px">${pIn('prima',p.prima,'Prima',!primaOn)}</span></span></div>
-    <div class="row"><span>Ingresos adicionales</span>${pIn('adicionales',p.adicionales,'Ingresos adicionales')}</div>
-    <div class="row" style="font-weight:700"><span>Total devengado</span><span class="num">${fmt(c.dev)}</span></div>
-    <div class="h3">Deducciones</div>
-    ${ded}
-    <form class="addrow frow" data-form="ded"><div class="field" style="flex:2 1 120px"><label for="dn">Nueva deducción</label><input class="fld" id="dn" name="nombre" required></div><div class="field"><label for="dm">Valor</label><input class="fld num" id="dm" name="monto" inputmode="numeric" required></div><button class="btn sm" type="submit">${ico('plus',18)} Agregar</button></form>
-    <div class="row" style="font-weight:700;margin-top:8px"><span>Total deducciones</span><span class="num">− ${fmtN(c.totDed)}</span></div>
+    <h2>Ingresos y deducciones</h2><p class="sub" style="margin:4px 0 12px">Tu pago de ${pName(p.id)}: de cada peso devengado, cuánto te llega.</p>
+    <div class="payb"><div class="payb-bar" role="img" aria-label="Neto ${pN}% y deducciones ${pD}% de lo devengado"><i style="width:${pN}%"></i><b style="width:${pD}%"></b></div>
+     <div class="payb-l"><span><i class="n"></i>Neto ${pN}%</span><span><i class="d"></i>Deducciones ${pD}%</span></div></div>
+    <div class="lgrp">Saldo que traes</div>
+    <div class="led"><div class="lrow"><span>Efectivo inicial<small>${pvN?'Cierre de '+pName(pvN.id):'Viene del periodo anterior'}</small></span><span class="lval">${pIn('efectivo',p.efectivo,'Efectivo inicial')}</span></div></div>
+    <div class="lgrp">Ingresos</div>
+    <div class="led">
+     <div class="lrow"><span>Sueldo básico</span><span class="lval">${pIn('sueldo',p.sueldo,'Sueldo básico')}</span></div>
+     <div class="lrow"><span>Comisión<small>Variable del periodo</small></span><span class="lval">${pIn('comision',p.comision,'Comisión')}</span></div>
+     <div class="lrow"><span>Prima de servicios<small>${primaOn?`Estimada ${fmt(CFG.prima_estimada||0)}${!p.prima?' · <button class="lnk" type="button" data-act="useprima">Usar estimada</button>':''}`:'Solo en junio y diciembre'}</small></span><span class="lval">${pIn('prima',p.prima,'Prima',!primaOn)}</span></div>
+     <div class="lrow"><span>Ingresos adicionales</span><span class="lval">${pIn('adicionales',p.adicionales,'Ingresos adicionales')}</span></div>
+     <div class="lrow ltot"><span>Total devengado</span><b class="num">${fmt(c.dev)}</b></div>
+    </div>
+    <div class="lgrp">Deducciones</div>
+    <div class="led">${ded}<div class="lrow ltot"><span>Total deducciones</span><b class="num neg-t">− ${fmtN(c.totDed)}</b></div></div>
+    <details class="addd"><summary>${ico('plus',16,2.2)} Agregar deducción</summary><form class="frow" data-form="ded"><div class="field" style="flex:2 1 140px"><label for="dn">Nombre</label><input class="fld" id="dn" name="nombre" required></div><div class="field"><label for="dm">Valor</label><input class="fld num" id="dm" name="monto" inputmode="numeric" required></div><button class="btn sm" type="submit">Agregar</button></form></details>
     <div class="total dark"><span>Neto a recibir</span><b class="num">${fmt(c.neto)}</b></div>
-    <div class="h3">Cierre del periodo</div>
-    <div class="row"><span>Cumplimiento (%)<small>${fac==null?`Define la comisión de ${pName(nxId)}`:`Factor ${String(fac).replace('.',',')} → comisión de ${pName(nxId)}: ${fmt(Math.round(fac*(CFG.variable_base||0)))}`}</small></span><input class="fld num fld" style="width:96px;text-align:right" inputmode="decimal" data-pf="cumplimiento:d" value="${cum==null?'':String(cum).replace('.',',')}" aria-label="Cumplimiento en porcentaje"></div>
+    <div class="lgrp">Cierre del periodo</div>
+    <div class="led"><div class="lrow"><span>Cumplimiento<small>${fac==null?`Define la comisión de ${pName(nxId)}`:`Factor ${String(fac).replace('.',',')} · comisión de ${pName(nxId)}: ${fmt(Math.round(fac*(CFG.variable_base||0)))}`}</small></span><span class="lval pctw"><input class="fld num" inputmode="decimal" data-pf="cumplimiento:d" value="${cum==null?'':String(cum).replace('.',',')}" aria-label="Cumplimiento en porcentaje" placeholder="—"><i>%</i></span></div></div>
    </section>
   </div>`;
 }
