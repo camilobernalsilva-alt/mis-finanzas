@@ -721,8 +721,8 @@ function vResumen() {
   const c = calc(UI.pid), p = c.p, mm = Number(p.id.slice(5)), primaOn = (mm===6||mm===12);
   const low = puntoBajo(proyectar(UI.pid)), dif = mesDificil() || { id:UI.pid, saldo:low.saldo, curso:true };
   const cierreCls = c.cierre<0 ? ' neg' : '';
-  /* pendientes arriba, pagados abajo (cada grupo en su orden original) */
-  const gOrd = c.gastos.slice().sort((a,b) => (a.pagado?1:0) - (b.pagado?1:0)), nPe = gOrd.filter(g => !g.pagado).length;
+  /* pendientes arriba, pagados abajo; en cada grupo, de mayor a menor valor */
+  const gOrd = c.gastos.slice().sort((a,b) => ((a.pagado?1:0) - (b.pagado?1:0)) || ((b.monto||0) - (a.monto||0))), nPe = gOrd.filter(g => !g.pagado).length;
   const gastos = gOrd.map((g,i) => (i===nPe && i>0 ? `<div class="gsep">Pagados (${gOrd.length-nPe})</div>` : '') + `<div class="grow ${g.pagado?'paid':'pend'}">
     <button class="chk" type="button" data-act="toggle" data-id="${esc(g.id)}" aria-pressed="${g.pagado?'true':'false'}" aria-label="${g.pagado?'Marcar como pendiente':'Marcar como pagado'}: ${esc(g.nombre)}"><span class="ck">${g.pagado?ico('check',15,2.8):''}</span></button>
     <div class="gnw"><input class="ghost gname" data-f="Gastos:${esc(g.id)}:nombre:s" value="${esc(g.nombre)}" aria-label="Nombre del gasto"><div class="gmeta"><select class="tsel${g.tarjeta?' on':''}" data-f="Gastos:${esc(g.id)}:tarjeta:s" aria-label="Tarjeta enlazada a ${esc(g.nombre)}">${tarOptsSel(g.tarjeta)}</select><label class="dlim${g.dia?' on':''}">Día <input class="num" inputmode="numeric" maxlength="2" data-f="Gastos:${esc(g.id)}:dia:n" value="${g.dia||''}" aria-label="Día máximo de pago de ${esc(g.nombre)}" placeholder="—"></label></div></div>
